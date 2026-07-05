@@ -1,0 +1,4 @@
+Recommendations Template Guidelines:
+- Suggest actionable next steps to recover metrics that show decline.
+- Base opportunities and recommendations on the primary cause and relative contributions.
+- Propose 3 follow-up questions for business users.

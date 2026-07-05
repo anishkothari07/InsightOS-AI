@@ -1,0 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans bg-slate-50 text-slate-900 transition-colors duration-200 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body.dark {
+    @apply bg-dark-bg text-dark-text;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', 'Inter', sans-serif;
+  }
+}
+
+@layer components {
+  /* Glassmorphism Card Style */
+  .glass-card {
+    @apply bg-white/70 backdrop-blur-md border border-slate-200/50 shadow-sm rounded-xl transition-all duration-200;
+  }
+  
+  .dark .glass-card {
+    @apply bg-dark-card/75 backdrop-blur-md border-dark-border/40 shadow-none;
+  }
+  
+  .glass-card-hover {
+    @apply hover:shadow-md hover:border-slate-300/50 hover:-translate-y-[2px];
+  }
+  
+  .dark .glass-card-hover {
+    @apply hover:border-dark-border/80 hover:-translate-y-[2px];
+  }
+
+  /* Custom input components */
+  .text-input {
+    @apply w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm;
+  }
+  
+  .dark .text-input {
+    @apply bg-dark-bg/60 border-dark-border text-dark-text focus:ring-brand-500/30 focus:border-brand-500;
+  }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-all;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    @apply bg-dark-border rounded-full hover:bg-slate-700;
+  }
+}
+
+.brand-gradient {
+  background: linear-gradient(135deg, #385eff 0%, #1e3aff 100%);
+}
+
+.brand-gradient-hover {
+  background: linear-gradient(135deg, #5c86ff 0%, #385eff 100%);
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

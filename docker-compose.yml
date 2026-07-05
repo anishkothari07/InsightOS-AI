@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # 1. MySQL Database Service
+  db:
+    image: mysql:8.0
+    container_name: insightos_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: insightos
+      MYSQL_ROOT_PASSWORD: password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  # 2. Redis Caching Service
+  redis:
+    image: redis:7-alpine
+    container_name: insightos_redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  # 3. FastAPI Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: insightos_backend
+    restart: always
+    environment:
+      - DATABASE_URL=mysql+pymysql://root:password@db:3306/insightos
+      - REDIS_URL=redis://redis:6379/0
+      - USE_SQLITE_FALLBACK=False
+      - SECRET_KEY=super_secret_jwt_sign_key_insight_os_983742
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+
+  # 4. React Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: insightos_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://127.0.0.1:8000/api
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
