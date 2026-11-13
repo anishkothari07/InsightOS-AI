@@ -137,33 +137,39 @@ export const ForecastIntervalChart: React.FC<{ data: any[], metricLabel: string 
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" className="dark:stroke-slate-800" />
           <XAxis dataKey="date" stroke="#94A3B8" />
           <YAxis stroke="#94A3B8" />
-          <Tooltip 
+          <Tooltip
             contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: '8px', color: '#F8FAFC' }}
-            formatter={(value: any) => [value.toLocaleString(), undefined]}
+            formatter={(value: any, name: any) => {
+              if (Array.isArray(value)) {
+                return [`${Number(value[0]).toLocaleString()} – ${Number(value[1]).toLocaleString()}`, name];
+              }
+              return [Number(value).toLocaleString(), name];
+            }}
           />
           <Legend wrapperStyle={{ paddingTop: '10px' }} />
-          {/* Shaded area for confidence limits */}
+          {/* 95% Prediction Interval Band */}
           <Area
             type="monotone"
-            dataKey="upper_bound"
+            dataKey="ci_95"
             stroke="none"
-            fill="#385eff"
+            fill="#6366f1"
             fillOpacity={0.12}
-            name="Uncertainty Limit"
+            name="95% Confidence Band"
           />
+          {/* 80% Prediction Interval Band */}
           <Area
             type="monotone"
-            dataKey="lower_bound"
+            dataKey="ci_80"
             stroke="none"
             fill="#385eff"
-            fillOpacity={0.12}
-            legendType="none"
+            fillOpacity={0.24}
+            name="80% Confidence Band"
           />
-          {/* Predicted line value */}
+          {/* Predicted / Historical line value */}
           <Line
             type="monotone"
             dataKey="value"
-            name={`Predicted ${metricLabel}`}
+            name={`Expected ${metricLabel}`}
             stroke="#385eff"
             strokeWidth={3}
             dot={{ r: 3 }}

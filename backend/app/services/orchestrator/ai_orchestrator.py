@@ -55,16 +55,23 @@ class AIOrchestrator:
             db.refresh(session)
             session_id = session.id
 
-        # 2. SQL Generation & Validation Stage
+        # 2. SQL Generation Stage
         sql_start = time.perf_counter()
         db_schema = schema_service.get_schema(db)
         sql = sql_generator.generate_sql(question, db_schema, history_str)
-        sql_validator.validate(db, sql, current_user.org_id)
         timings["sql_generation"] = round(time.perf_counter() - sql_start, 4)
 
-        # 3. Query Execution Stage
+        # 3. Validation & Query Execution Stage (with 1-retry self-healing on syntax/execution errors)
         exec_start = time.perf_counter()
-        exec_res = query_executor.execute(db, sql, current_user.org_id)
+        exec_res, sql, _healed = query_executor.execute_with_retry(
+            db=db,
+            sql=sql,
+            org_id=current_user.org_id,
+            question=question,
+            schema=db_schema,
+            history=history_str,
+            max_retries=1,
+        )
         columns = exec_res["columns"]
         rows = exec_res["rows"]
         timings["query_execution"] = round(time.perf_counter() - exec_start, 4)

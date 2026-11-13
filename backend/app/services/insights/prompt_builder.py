@@ -30,7 +30,8 @@ class PromptBuilder:
 ### INSTRUCTIONS:
 1. All numbers, percentages, and metrics mentioned in your output MUST match the supplied input values EXACTLY.
 2. DO NOT invent, interpolate, or fabricate any new numerical metrics.
-3. The response must be structured strictly as a JSON object matching the schema below.
+3. Cite exact Price-Volume-Mix (PVM) variance figures (`price_effect`, `volume_effect`, `mix_interaction_effect`) and ranked SHAP dimensional drivers (`shap_attributions.ranked_drivers`) when present in `Root Cause Engine`.
+4. The response must be structured strictly as a JSON object matching the schema below.
 
 ### INPUT DATA:
 Analytics Engine:

@@ -162,9 +162,14 @@ class ForecastResponse(BaseModel):
     prediction_data: List[Dict[str, Any]]
     confidence_score: float
     model_type: Optional[str] = "Prophet"
-    mape: Optional[float] = 4.2
-    rmse: Optional[float] = 1250.0
-    r_squared: Optional[float] = 0.94
+    mape: Optional[float] = None
+    wape: Optional[float] = None
+    rmse: Optional[float] = None
+    r_squared: Optional[float] = None
+    baseline_mape: Optional[float] = None
+    baseline_wape: Optional[float] = None
+    backtest_summary: Optional[Dict[str, Any]] = None
+    confidence_intervals: Optional[Dict[str, Any]] = None
     created_at: datetime
 
     class Config:

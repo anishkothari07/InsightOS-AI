@@ -42,8 +42,21 @@ def list_users(
     offset = (page - 1) * page_size
     users = query.offset(offset).limit(page_size).all()
     
+    items = [
+        {
+            "id": u.id,
+            "email": u.email,
+            "full_name": u.full_name,
+            "role": u.role,
+            "is_active": u.is_active,
+            "organization_id": u.organization_id,
+            "created_at": u.created_at
+        }
+        for u in users
+    ]
+    
     return {
-        "items": users,
+        "items": items,
         "total": total_count,
         "page": page,
         "page_size": page_size

@@ -99,8 +99,18 @@ export const Forecasting: React.FC = () => {
 
   const chartData = forecast
     ? [
-        ...(showHistorical ? forecast.historical_data : []),
-        ...forecast.prediction_data
+        ...(showHistorical
+          ? forecast.historical_data.map((d: any) => ({
+              ...d,
+              ci_80: [d.value, d.value],
+              ci_95: [d.value, d.value],
+            }))
+          : []),
+        ...forecast.prediction_data.map((d: any) => ({
+          ...d,
+          ci_80: [d.lower_bound_80 ?? d.lower_bound, d.upper_bound_80 ?? d.upper_bound],
+          ci_95: [d.lower_bound_95 ?? d.lower_bound, d.upper_bound_95 ?? d.upper_bound],
+        }))
       ]
     : [];
 
@@ -226,8 +236,8 @@ export const Forecasting: React.FC = () => {
 
               <div className="text-xs border-t border-white/10 pt-3 space-y-1.5 text-brand-200 leading-relaxed">
                 <div>Model Type: <span className="font-bold text-white">{forecast?.model_type || modelType}</span></div>
-                <div>Inputs: <span className="font-bold text-white">12 Months Sales History</span></div>
-                <div>Confidence bounds: <span className="font-bold text-white">80% Interval Width</span></div>
+                <div>Backtest CV: <span className="font-bold text-white">{forecast?.backtest_summary?.origins_evaluated || 12} Rolling Origins</span></div>
+                <div>Confidence Bands: <span className="font-bold text-white">80% &amp; 95% Intervals</span></div>
               </div>
             </CardContent>
           </Card>
@@ -236,27 +246,40 @@ export const Forecasting: React.FC = () => {
           <Card className="border-slate-200 dark:border-dark-border/40">
             <div className="mb-4 pb-2 border-b border-slate-100 dark:border-dark-border/40 flex items-center gap-2">
               <Gauge className="w-4 h-4 text-brand-500" />
-              <CardTitle>Forecast Accuracy metrics</CardTitle>
+              <CardTitle>Backtest Accuracy vs. Seasonal Naive</CardTitle>
             </div>
             
-            <div className="grid grid-cols-3 gap-2 text-center pt-2">
+            <div className="grid grid-cols-2 gap-2 text-center pt-2">
               <div className="p-2.5 rounded-xl border border-slate-100 dark:border-dark-border/20 bg-slate-50 dark:bg-dark-bg/25">
-                <div className="text-[9px] text-slate-400 uppercase font-bold">MAPE</div>
-                <div className="text-base font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">{forecast?.mape || 4.2}%</div>
+                <div className="text-[9px] text-slate-400 uppercase font-bold">MAPE (Model / Naive)</div>
+                <div className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">
+                  {forecast?.mape ?? '—'}% <span className="text-slate-400 font-normal">/ {forecast?.baseline_mape ?? '—'}%</span>
+                </div>
+              </div>
+              <div className="p-2.5 rounded-xl border border-slate-100 dark:border-dark-border/20 bg-slate-50 dark:bg-dark-bg/25">
+                <div className="text-[9px] text-slate-400 uppercase font-bold">WAPE (Model / Naive)</div>
+                <div className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">
+                  {forecast?.wape ?? '—'}% <span className="text-slate-400 font-normal">/ {forecast?.baseline_wape ?? '—'}%</span>
+                </div>
               </div>
               <div className="p-2.5 rounded-xl border border-slate-100 dark:border-dark-border/20 bg-slate-50 dark:bg-dark-bg/25">
                 <div className="text-[9px] text-slate-400 uppercase font-bold">RMSE</div>
-                <div className="text-base font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">${(forecast?.rmse || 1250).toLocaleString()}</div>
+                <div className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">${(forecast?.rmse ?? 0).toLocaleString()}</div>
               </div>
               <div className="p-2.5 rounded-xl border border-slate-100 dark:border-dark-border/20 bg-slate-50 dark:bg-dark-bg/25">
                 <div className="text-[9px] text-slate-400 uppercase font-bold">R² Value</div>
-                <div className="text-base font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">{forecast?.r_squared || 0.94}</div>
+                <div className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 font-mono">{forecast?.r_squared ?? '—'}</div>
               </div>
             </div>
 
             <div className="mt-4 p-3 bg-brand-500/5 rounded-xl border border-brand-500/10 flex items-start gap-2 text-[10px] text-slate-400 leading-normal">
               <Sparkles className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
-              <span>Model parameters are optimized utilizing historical seasonality curves. Neural LSTM network structures exhibit minimal error thresholds.</span>
+              <span>
+                Evaluated via expanding-window rolling-origin CV ({forecast?.backtest_summary?.out_of_sample_points ?? 0} out-of-sample folds).
+                {forecast?.backtest_summary?.mape_improvement_pct !== undefined && (
+                  <> MAPE gain vs. Seasonal Naive: <strong className="text-brand-500">{forecast.backtest_summary.mape_improvement_pct}%</strong>.</>
+                )}
+              </span>
             </div>
           </Card>
         </div>
@@ -275,8 +298,8 @@ export const Forecasting: React.FC = () => {
                 <th className="p-3">Timeline Date</th>
                 <th className="p-3">Prediction Type</th>
                 <th className="p-3">Expected Estimate ({getMetricLabel(metric)})</th>
-                <th className="p-3">Lower limit Bound</th>
-                <th className="p-3">Upper limit Bound</th>
+                <th className="p-3">80% Confidence Interval</th>
+                <th className="p-3">95% Confidence Interval</th>
                 <th className="p-3 text-right">Confidence Margin</th>
               </tr>
             </thead>
@@ -306,8 +329,12 @@ export const Forecasting: React.FC = () => {
                     </span>
                   </td>
                   <td className="p-3 font-bold text-slate-800 dark:text-slate-100">${item.value.toLocaleString()}</td>
-                  <td className="p-3 text-red-500">${item.lower_bound.toLocaleString()}</td>
-                  <td className="p-3 text-emerald-500">${item.upper_bound.toLocaleString()}</td>
+                  <td className="p-3 text-brand-500 font-mono">
+                    ${(item.lower_bound_80 ?? item.lower_bound).toLocaleString()} – ${(item.upper_bound_80 ?? item.upper_bound).toLocaleString()}
+                  </td>
+                  <td className="p-3 text-indigo-400 font-mono">
+                    ${(item.lower_bound_95 ?? item.lower_bound).toLocaleString()} – ${(item.upper_bound_95 ?? item.upper_bound).toLocaleString()}
+                  </td>
                   <td className="p-3 text-right text-slate-400">{Math.round((forecast.confidence_score - (idx * 0.015)) * 100)}%</td>
                 </tr>
               ))}

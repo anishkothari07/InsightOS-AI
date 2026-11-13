@@ -13,18 +13,20 @@ class TenantSession:
         self.db = db
         self.organization_id = organization_id
 
-    def query(self, model):
+    def query(self, *entities, **kwargs):
         """
         Queries a database model, automatically injecting the organization_id filter
         if the model has an organization_id column to prevent cross-tenant queries.
         Also scopes Organization queries to the active tenant.
         """
         from app.models import Organization
-        q = self.db.query(model)
-        if model == Organization:
-            q = q.filter(Organization.id == self.organization_id)
-        elif hasattr(model, 'organization_id'):
-            q = q.filter(model.organization_id == self.organization_id)
+        q = self.db.query(*entities, **kwargs)
+        if len(entities) == 1:
+            entity = entities[0]
+            if entity is Organization:
+                q = q.filter(Organization.id == self.organization_id)
+            elif isinstance(entity, type) and hasattr(entity, 'organization_id'):
+                q = q.filter(entity.organization_id == self.organization_id)
         return q
 
     def add(self, instance):

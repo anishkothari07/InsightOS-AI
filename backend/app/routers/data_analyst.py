@@ -160,11 +160,11 @@ def execute_sql_query(
     chart_gen = ChartGeneratorService()
     
     try:
-        # Validate SQL syntax / reject injections
-        validator.validate(req.sql)
+        # Validate SQL syntax / reject injections and enforce LIMIT 1000
+        validated_sql = validator.validate(req.sql, db=db, org_id=current_user.org_id)
         
         # Execute query safely
-        columns, rows = executor.execute(db, req.sql, current_user.org_id)
+        columns, rows = executor.execute(db, validated_sql, current_user.org_id)
         
         # Determine chart recommendations
         chart_recommendation = chart_gen.generate_chart_config(columns, rows)

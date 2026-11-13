@@ -1,24 +1,65 @@
-from typing import Dict, Any
+from typing import Dict, Any, Optional
+
 
 class ExplanationBuilder:
-    def build_explanation(self, matched_rule: Dict[str, Any], contributions: Dict[str, Any]) -> str:
+    def build_explanation(
+        self,
+        matched_rule: Dict[str, Any],
+        contributions: Dict[str, Any],
+        shap_attributions: Optional[Dict[str, Any]] = None,
+    ) -> str:
         """
-        Compiles matched rule details and relative contributions into a structured
-        readable business report (Executive Summary, Root Cause, Supporting Evidence,
-        Business Impact, Recommended Investigation) without LLM calls.
+        Compiles matched rule details, Price-Volume-Mix (PVM) decomposition,
+        and ranked SHAP feature attributions into a structured executive report.
         """
         rule_name = matched_rule.get("rule_name", "Unknown Issue")
         evidence = matched_rule.get("evidence", [])
         evidence_str = "\n".join([f"- {ev}" for ev in evidence])
-        
+
         # Format mathematical contributions
         contrib_rev = contributions.get("Revenue", {})
         contributors = contrib_rev.get("Contributors", [])
         contrib_str = ""
         for c in contributors:
-            contrib_str += f"\n- {c['metric']} changed by {c['percentage_change']}% (Relative Contribution: {c['Contribution']}% to Revenue change)"
+            contrib_str += (
+                f"\n- {c['metric']} changed by {c['percentage_change']}% "
+                f"(Relative Contribution: {c['Contribution']}% to Revenue change)"
+            )
 
-        # Predefined rule-based templates
+        # Format Price-Volume-Mix (PVM) variance decomposition
+        pvm = contributions.get("pvm_decomposition", {})
+        pvm_str = ""
+        if pvm:
+            pvm_str = (
+                "\n\n### Price-Volume-Mix (PVM) Variance Decomposition\n"
+                f"- Total Revenue Variance (ΔRevenue): ${pvm.get('delta_revenue', 0.0):,.2f} "
+                f"(Basis: {pvm.get('volume_basis', 'Quantity')})\n"
+                f"- Price Effect (ΔP × Q1): ${pvm.get('price_effect', 0.0):,.2f} "
+                f"({pvm.get('price_share_pct', 0.0)}% share)\n"
+                f"- Volume Effect (ΔQ × P1): ${pvm.get('volume_effect', 0.0):,.2f} "
+                f"({pvm.get('volume_share_pct', 0.0)}% share)\n"
+                f"- Mix / Interaction Effect (ΔP × ΔQ): ${pvm.get('mix_interaction_effect', 0.0):,.2f} "
+                f"({pvm.get('mix_share_pct', 0.0)}% share)\n"
+                f"- Dominant PVM Driver: {pvm.get('dominant_driver', 'Balanced')}"
+            )
+
+        # Format ranked SHAP driver attributions when an anomaly was modeled
+        shap_str = ""
+        if shap_attributions and shap_attributions.get("ranked_drivers"):
+            drivers = shap_attributions["ranked_drivers"][:5]
+            lines = [
+                f"- `{d['dimension']}={d['slice']}`: |SHAP|={d['mean_abs_shap']:.2f}, "
+                f"signed impact={d['mean_shap_impact']:+.2f} ({d['direction']})"
+                for d in drivers
+            ]
+            shap_str = (
+                f"\n\n### Statistical Driver Attribution ({shap_attributions.get('model_type', 'Tree')} + SHAP)\n"
+                f"Anomaly Period: {shap_attributions.get('anomaly_period', 'N/A')} "
+                f"(Pre rows: {shap_attributions.get('pre_window_rows', 0)}, "
+                f"Post rows: {shap_attributions.get('post_window_rows', 0)})\n"
+                + "\n".join(lines)
+            )
+
         if rule_name == "Demand Reduction":
             summary = "The business experienced a concurrent decline in revenue and order volume during the latest period, reflecting a general drop in customer demand."
             cause = "A contraction in purchase volume. A significant drop in order frequency is the primary factor driving down top-line revenue."
@@ -63,7 +104,7 @@ class ExplanationBuilder:
 
 ### Supporting Evidence
 {evidence_str}
-{contrib_str}
+{contrib_str}{pvm_str}{shap_str}
 
 ### Business Impact
 {impact}
@@ -71,5 +112,6 @@ class ExplanationBuilder:
 ### Recommended Investigation
 {rec}"""
         return report
+
 
 explanation_builder = ExplanationBuilder()

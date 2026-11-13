@@ -93,9 +93,17 @@ def execute_ai_query(
             detail=f"AI Agent failed to formulate a query: {str(e)}"
         )
 
-    # 4. Validate SQL Statement
+    # 4 & 5. Validate & Execute SQL safely with 1-retry self-healing loop
     try:
-        sql_validator.validate(db, sql, current_user.org_id)
+        exec_res, sql, _healed = query_executor.execute_with_retry(
+            db=db,
+            sql=sql,
+            org_id=current_user.org_id,
+            question=req.question,
+            schema=db_schema,
+            history=history_str,
+            max_retries=1,
+        )
     except ValueError as val_err:
         # Return bad request for security warnings or validation issues
         raise HTTPException(
@@ -103,16 +111,6 @@ def execute_ai_query(
             detail=str(val_err)
         )
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Validator error: {str(e)}"
-        )
-
-    # 5. Execute SQL safely
-    try:
-        exec_res = query_executor.execute(db, sql, current_user.org_id)
-    except Exception as e:
-        # Return execution failure
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Query Execution Error: {str(e)}"

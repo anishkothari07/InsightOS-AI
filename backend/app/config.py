@@ -29,6 +29,8 @@ class Settings(BaseSettings):
 
     def __init__(self, **values):
         super().__init__(**values)
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = self.DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
         if not self.DATABASE_URL:
             import urllib.parse
             encoded_user = urllib.parse.quote_plus(self.DB_USER)

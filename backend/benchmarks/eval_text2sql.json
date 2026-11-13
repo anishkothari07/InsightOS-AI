@@ -1,0 +1,203 @@
+[
+  {
+    "id": "agg_01",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": false,
+    "question": "What is the total revenue, total profit, and order count for organization 1?",
+    "ground_truth_sql": "SELECT ROUND(SUM(amount), 2) AS total_revenue, ROUND(SUM(profit), 2) AS total_profit, COUNT(id) AS order_count FROM sales WHERE organization_id = :org_id"
+  },
+  {
+    "id": "agg_02",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Show total revenue and total units sold grouped by city ordered by revenue descending.",
+    "ground_truth_sql": "SELECT city, ROUND(SUM(amount), 2) AS total_revenue, SUM(quantity) AS total_units FROM sales WHERE organization_id = :org_id GROUP BY city ORDER BY total_revenue DESC"
+  },
+  {
+    "id": "agg_03",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "What are the top 5 customers by total spend?",
+    "ground_truth_sql": "SELECT customer_id, ROUND(SUM(amount), 2) AS total_spent, COUNT(id) AS orders FROM sales WHERE organization_id = :org_id GROUP BY customer_id ORDER BY total_spent DESC LIMIT 5"
+  },
+  {
+    "id": "agg_04",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Calculate gross profit margin percentage by sales channel for completed orders.",
+    "ground_truth_sql": "SELECT sales_channel, ROUND(SUM(profit) * 100.0 / NULLIF(SUM(amount), 0), 2) AS profit_margin_pct FROM sales WHERE organization_id = :org_id AND status = 'Completed' GROUP BY sales_channel ORDER BY profit_margin_pct DESC"
+  },
+  {
+    "id": "agg_05",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "What is the average order value (AOV) and transaction count per payment method?",
+    "ground_truth_sql": "SELECT payment_method, ROUND(AVG(amount), 2) AS avg_order_value, COUNT(id) AS tx_count FROM sales WHERE organization_id = :org_id GROUP BY payment_method ORDER BY avg_order_value DESC"
+  },
+  {
+    "id": "agg_06",
+    "category": "aggregation",
+    "org_id": 2,
+    "ordered": true,
+    "question": "Break down order counts and revenue by order status for organization 2.",
+    "ground_truth_sql": "SELECT status, COUNT(id) AS order_count, ROUND(SUM(amount), 2) AS total_revenue FROM sales WHERE organization_id = :org_id GROUP BY status ORDER BY order_count DESC"
+  },
+  {
+    "id": "agg_07",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Compare revenue and average quantity per order across customer types.",
+    "ground_truth_sql": "SELECT customer_type, ROUND(SUM(amount), 2) AS revenue, ROUND(AVG(quantity), 2) AS avg_qty FROM sales WHERE organization_id = :org_id GROUP BY customer_type ORDER BY revenue DESC"
+  },
+  {
+    "id": "agg_08",
+    "category": "aggregation",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Which products generated the highest total profit and what is their implied unit price?",
+    "ground_truth_sql": "SELECT product_id, ROUND(SUM(profit), 2) AS total_profit, ROUND(SUM(amount) * 1.0 / NULLIF(SUM(quantity), 0), 2) AS implied_unit_price FROM sales WHERE organization_id = :org_id GROUP BY product_id ORDER BY total_profit DESC"
+  },
+  {
+    "id": "mom_01",
+    "category": "mom_growth",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Calculate monthly revenue and month-over-month (MoM) revenue growth percentage.",
+    "ground_truth_sql": "WITH monthly AS (SELECT strftime('%Y-%m', date) AS month, ROUND(SUM(amount), 2) AS revenue FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)) SELECT month, revenue, LAG(revenue) OVER (ORDER BY month) AS prev_revenue, ROUND((revenue - LAG(revenue) OVER (ORDER BY month)) * 100.0 / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 2) AS mom_growth_pct FROM monthly ORDER BY month"
+  },
+  {
+    "id": "mom_02",
+    "category": "mom_growth",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Show monthly gross profit and MoM profit delta in dollars.",
+    "ground_truth_sql": "WITH monthly_profit AS (SELECT strftime('%Y-%m', date) AS month, ROUND(SUM(profit), 2) AS profit FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)) SELECT month, profit, ROUND(profit - LAG(profit) OVER (ORDER BY month), 2) AS mom_profit_delta FROM monthly_profit ORDER BY month"
+  },
+  {
+    "id": "mom_03",
+    "category": "mom_growth",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Find the top 3 months with the steepest MoM revenue contraction.",
+    "ground_truth_sql": "WITH monthly AS (SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS rev FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)), growth AS (SELECT month, ROUND(rev, 2) AS revenue, ROUND((rev - LAG(rev) OVER (ORDER BY month)) * 100.0 / NULLIF(LAG(rev) OVER (ORDER BY month), 0), 2) AS mom_pct FROM monthly) SELECT month, revenue, mom_pct FROM growth WHERE mom_pct IS NOT NULL ORDER BY mom_pct ASC LIMIT 3"
+  },
+  {
+    "id": "mom_04",
+    "category": "mom_growth",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Compute MoM order volume growth for the Online channel.",
+    "ground_truth_sql": "WITH online_m AS (SELECT strftime('%Y-%m', date) AS month, COUNT(id) AS orders FROM sales WHERE organization_id = :org_id AND sales_channel = 'Online' GROUP BY strftime('%Y-%m', date)) SELECT month, orders, ROUND((orders - LAG(orders) OVER (ORDER BY month)) * 100.0 / NULLIF(LAG(orders) OVER (ORDER BY month), 0), 2) AS mom_order_growth_pct FROM online_m ORDER BY month"
+  },
+  {
+    "id": "mom_05",
+    "category": "mom_growth",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Track monthly active unique customers and their MoM percentage change.",
+    "ground_truth_sql": "WITH cust_m AS (SELECT strftime('%Y-%m', date) AS month, COUNT(DISTINCT customer_id) AS active_customers FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)) SELECT month, active_customers, ROUND((active_customers - LAG(active_customers) OVER (ORDER BY month)) * 100.0 / NULLIF(LAG(active_customers) OVER (ORDER BY month), 0), 2) AS mom_cust_growth_pct FROM cust_m ORDER BY month"
+  },
+  {
+    "id": "coh_01",
+    "category": "cohort_retention",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Compute customer acquisition cohort sizes based on each customer's first purchase month.",
+    "ground_truth_sql": "WITH first_seen AS (SELECT customer_id, MIN(strftime('%Y-%m', date)) AS cohort_month FROM sales WHERE organization_id = :org_id GROUP BY customer_id) SELECT cohort_month, COUNT(customer_id) AS cohort_size FROM first_seen GROUP BY cohort_month ORDER BY cohort_month LIMIT 12"
+  },
+  {
+    "id": "coh_02",
+    "category": "cohort_retention",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Calculate cohort retention counts for customers returning after their first purchase month.",
+    "ground_truth_sql": "WITH first_seen AS (SELECT customer_id, MIN(strftime('%Y-%m', date)) AS cohort_month FROM sales WHERE organization_id = :org_id GROUP BY customer_id), activity AS (SELECT DISTINCT s.customer_id, f.cohort_month, strftime('%Y-%m', s.date) AS active_month FROM sales s JOIN first_seen f ON s.customer_id = f.customer_id WHERE s.organization_id = :org_id) SELECT cohort_month, COUNT(DISTINCT CASE WHEN active_month > cohort_month THEN customer_id END) AS retained_customers, COUNT(DISTINCT customer_id) AS total_cohort_customers FROM activity GROUP BY cohort_month ORDER BY cohort_month LIMIT 12"
+  },
+  {
+    "id": "coh_03",
+    "category": "cohort_retention",
+    "org_id": 1,
+    "ordered": true,
+    "question": "What is the repeat retention rate percentage per quarterly acquisition cohort?",
+    "ground_truth_sql": "WITH first_tx AS (SELECT customer_id, MIN(date) AS first_date FROM sales WHERE organization_id = :org_id GROUP BY customer_id), cust_orders AS (SELECT s.customer_id, strftime('%Y', f.first_date) || '-Q' || ((CAST(strftime('%m', f.first_date) AS INTEGER) + 2) / 3) AS cohort_qtr, COUNT(s.id) AS total_orders FROM sales s JOIN first_tx f ON s.customer_id = f.customer_id WHERE s.organization_id = :org_id GROUP BY s.customer_id, cohort_qtr) SELECT cohort_qtr, COUNT(*) AS customers, SUM(CASE WHEN total_orders > 1 THEN 1 ELSE 0 END) AS repeat_customers, ROUND(SUM(CASE WHEN total_orders > 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS repeat_rate_pct FROM cust_orders GROUP BY cohort_qtr ORDER BY cohort_qtr"
+  },
+  {
+    "id": "coh_04",
+    "category": "cohort_retention",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Compute average lifetime revenue per customer segmented by acquisition year cohort.",
+    "ground_truth_sql": "WITH cust_ltv AS (SELECT customer_id, MIN(strftime('%Y', date)) AS cohort_year, SUM(amount) AS ltv FROM sales WHERE organization_id = :org_id GROUP BY customer_id) SELECT cohort_year, COUNT(customer_id) AS customers, ROUND(AVG(ltv), 2) AS avg_ltv FROM cust_ltv GROUP BY cohort_year ORDER BY cohort_year"
+  },
+  {
+    "id": "coh_05",
+    "category": "cohort_retention",
+    "org_id": 2,
+    "ordered": true,
+    "question": "Find retained vs one-time customers by city for organization 2.",
+    "ground_truth_sql": "WITH cust_city AS (SELECT city, customer_id, COUNT(id) AS orders FROM sales WHERE organization_id = :org_id GROUP BY city, customer_id) SELECT city, SUM(CASE WHEN orders > 1 THEN 1 ELSE 0 END) AS retained_customers, SUM(CASE WHEN orders = 1 THEN 1 ELSE 0 END) AS one_time_customers FROM cust_city GROUP BY city ORDER BY retained_customers DESC"
+  },
+  {
+    "id": "win_01",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Rank cities by total revenue using DENSE_RANK and show each city's percentage share of total revenue.",
+    "ground_truth_sql": "WITH city_rev AS (SELECT city, SUM(amount) AS revenue FROM sales WHERE organization_id = :org_id GROUP BY city) SELECT city, ROUND(revenue, 2) AS revenue, DENSE_RANK() OVER (ORDER BY revenue DESC) AS revenue_rank, ROUND(revenue * 100.0 / SUM(revenue) OVER (), 2) AS revenue_share_pct FROM city_rev ORDER BY revenue_rank"
+  },
+  {
+    "id": "win_02",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Calculate cumulative running revenue by month.",
+    "ground_truth_sql": "WITH m AS (SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS monthly_revenue FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)) SELECT month, ROUND(monthly_revenue, 2) AS monthly_revenue, ROUND(SUM(monthly_revenue) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS cumulative_revenue FROM m ORDER BY month"
+  },
+  {
+    "id": "win_03",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Compute a 3-month trailing moving average of monthly revenue.",
+    "ground_truth_sql": "WITH m AS (SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS monthly_revenue FROM sales WHERE organization_id = :org_id GROUP BY strftime('%Y-%m', date)) SELECT month, ROUND(monthly_revenue, 2) AS monthly_revenue, ROUND(AVG(monthly_revenue) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS ma_3m FROM m ORDER BY month"
+  },
+  {
+    "id": "win_04",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Find the top-selling product in each city using ROW_NUMBER partitioned by city.",
+    "ground_truth_sql": "WITH prod_city AS (SELECT city, product_id, SUM(amount) AS revenue FROM sales WHERE organization_id = :org_id GROUP BY city, product_id), ranked AS (SELECT city, product_id, ROUND(revenue, 2) AS revenue, ROW_NUMBER() OVER (PARTITION BY city ORDER BY revenue DESC) AS rn FROM prod_city) SELECT city, product_id, revenue FROM ranked WHERE rn = 1 ORDER BY revenue DESC"
+  },
+  {
+    "id": "win_05",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Rank sales channels within each city by gross profit.",
+    "ground_truth_sql": "WITH ch_city AS (SELECT city, sales_channel, ROUND(SUM(profit), 2) AS profit FROM sales WHERE organization_id = :org_id GROUP BY city, sales_channel) SELECT city, sales_channel, profit, RANK() OVER (PARTITION BY city ORDER BY profit DESC) AS channel_rank FROM ch_city ORDER BY city, channel_rank"
+  },
+  {
+    "id": "win_06",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Identify the top 10 highest-spending customers along with their percentile rank.",
+    "ground_truth_sql": "WITH cust_spend AS (SELECT customer_id, ROUND(SUM(amount), 2) AS total_spend FROM sales WHERE organization_id = :org_id GROUP BY customer_id) SELECT customer_id, total_spend, ROUND(PERCENT_RANK() OVER (ORDER BY total_spend ASC), 4) AS spend_percentile FROM cust_spend ORDER BY total_spend DESC LIMIT 10"
+  },
+  {
+    "id": "win_07",
+    "category": "window_function",
+    "org_id": 1,
+    "ordered": true,
+    "question": "Show monthly Bangalore Online revenue alongside its trailing 6-month baseline average.",
+    "ground_truth_sql": "WITH blr AS (SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS revenue FROM sales WHERE organization_id = :org_id AND city = 'Bangalore' AND sales_channel = 'Online' GROUP BY strftime('%Y-%m', date)) SELECT month, ROUND(revenue, 2) AS revenue, ROUND(AVG(revenue) OVER (ORDER BY month ROWS BETWEEN 6 PRECEDING AND 1 PRECEDING), 2) AS trailing_6m_avg FROM blr ORDER BY month"
+  }
+]
+
